@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Brew Field Tally · Admin</title>
+<meta name="claude:search" content="New Brew Field Tally admin view: the management side of the 2027 Field Growth Incentive scoreboard. Team totals for the period including points, milestone pay and projected bonus, a by-rep scorecard with qualified orders, points to goal, kava-only and ride-with extras and VIP verification, a things-to-review list, and the 90-day account clock. Green, gold and cream New Brew styling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root{--green:#689740;--green-d:#4F7430;--lime:#CADB2B;--gold:#C99C3C;--gold-d:#8A6520;--cream:#F7F1E1;--band:#FBF8EF;--olive:#2F3A1F;--ink:#1E2414;--mute:#6B705C;--card:#FFFFFF;--line:#E6DFCB;--gtint:#EEF4E6;--ytint:#FBF3DF;--red:#A33A2A;--rtint:#F9E3DE}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacing:.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#gate{position:fixed;inset:0;background:#2F3A1F;display:flex;align-items:center;justify-content:center;z-index:99}
+#gate .box{background:#F7F1E1;border-radius:16px;padding:36px 32px;width:min(380px,90vw);text-align:center;font-family:'Archivo',sans-serif}
+#gate h2{font-family:'Archivo Black',sans-serif;color:#2F3A1F;margin:0 0 6px;font-size:22px}
+#gate p{color:#6B705C;margin:0 0 18px;font-size:14px}
+#gate input{width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid #E6DFCB;border-radius:10px;font-size:16px;font-family:inherit}
+#gate button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#689740;color:#fff;font-family:'Archivo Black',sans-serif;font-size:15px;cursor:pointer}
+#gate .err{color:#A33A2A;font-size:13px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box"><h2>New Brew Field Tally — Admin</h2><p>Enter the admin passcode to view.</p>
+<form id="gateForm"><input id="pw" type="password" placeholder="Passcode" autocomplete="current-password" autofocus><button type="submit">Open dashboard</button><div class="err" id="gateErr"></div></form></div></div>
+
+
+<style>
+.hdr{background:var(--olive);color:var(--cream);padding:22px 0 0;position:relative;overflow:hidden}
+.hdr::after{content:"";position:absolute;right:-80px;top:-120px;width:360px;height:360px;border-radius:50%;background:var(--gold);opacity:.3}
+.hdr .wrap{position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--gold);display:grid;place-items:center;color:var(--olive);font-family:'Archivo Black';font-size:20px}
+.brand small{display:block;color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.brand h1{font-size:26px;line-height:1.05}
+.brand h1 em{font-style:normal;color:var(--gold)}
+.updated{margin-left:auto;text-align:right;font-size:12px;color:#C9CDB8}
+.updated b{display:block;color:var(--cream);font-size:13px}
+.lock{display:inline-flex;align-items:center;gap:6px;background:rgba(201,156,60,.18);color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:4px}
+.nav{display:flex;gap:4px;margin-top:22px}
+.nav button{background:transparent;border:0;color:#C9CDB8;font:700 13px 'Archivo';padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer}
+.nav button.on{background:var(--cream);color:var(--olive)}
+.nav button .n{display:inline-block;margin-left:6px;background:var(--red);color:#fff;font-size:10px;padding:1px 7px;border-radius:999px;vertical-align:1px}
+@media(max-width:640px){.brand h1{font-size:20px}.updated{display:none}}
+</style>
+<header class="hdr"><div class="wrap">
+  <div class="brand">
+    <div class="logo">NB</div>
+    <div><small>New Brew · 2027 Field Growth Incentive</small><h1>Field Tally <em>Admin</em></h1></div>
+    <div class="updated"><span class="lock">Internal</span><b id="asof">—</b><span id="period"></span></div>
+  </div>
+  <nav class="nav">
+    <button class="on" data-view="score">Scorecard</button>
+    <button data-view="review">To review<span class="n" id="reviewN"></span></button>
+    <button data-view="clock">90-Day Clock</button>
+    <button data-view="goals">Goals &amp; plans</button>
+  </nav>
+</div></header>
+
+<style>
+.view{display:none;padding:26px 0 60px}.view.on{display:block}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px;font-size:13px;color:var(--mute);font-weight:600}
+.sub b{color:var(--olive)}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;margin-bottom:26px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--green)}
+.tile.gold::before{background:var(--gold)}
+.tile.lime::before{background:var(--lime)}
+.tile.olive::before{background:var(--olive)}
+.tile small{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.tile b{display:block;font-family:'Archivo Black';font-size:26px;line-height:1.15;margin-top:6px}
+.tile i{font-style:normal;font-size:11px;color:var(--mute);display:block;margin-top:2px}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}.tile b{font-size:22px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;overflow-x:auto}
+.card h2{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--olive);display:flex;align-items:center;gap:10px}
+.card h2 span{font:600 12px 'Archivo';letter-spacing:0;text-transform:none;color:var(--mute);margin-left:auto}
+.lb{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;min-width:1040px}
+.lb th{text-align:right;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:8px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+.lb th:first-child,.lb td:first-child{text-align:left}
+.lb td{padding:10px 8px;text-align:right;border-bottom:1px solid #F0EADA;font-variant-numeric:tabular-nums}
+.lb tbody tr:nth-child(odd) td{background:var(--band)}
+.lb tr.total td{background:var(--gtint)!important;font-weight:900;border-top:2px solid var(--line)}
+.lb .grp th{text-align:center;color:var(--olive);background:var(--band);letter-spacing:.14em;border-bottom:0;padding:6px}
+.lb .grp th.g1{background:var(--gtint)}.lb .grp th.g2{background:var(--ytint)}.lb .grp th.g3{background:#EEE9D8}
+.lb td.sep,.lb th.sep{border-left:2px solid var(--line)}
+.rep{font-weight:700;white-space:nowrap}
+.big{font-weight:900}
+.pay{color:var(--green-d);font-weight:900}
+.flag{display:inline-block;background:var(--rtint);color:var(--red);font-weight:900;padding:1px 8px;border-radius:999px}
+.ok{color:var(--mute)}
+.goalbar{height:6px;background:#EEE9D8;border-radius:3px;overflow:hidden;margin-top:5px;width:90px;display:inline-block;vertical-align:middle;margin-left:6px}
+.goalbar i{display:block;height:100%;background:var(--gold)}
+.warn{display:inline-block;background:var(--ytint);color:var(--gold-d);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.note{font-size:12px;color:var(--mute);line-height:1.5;margin-top:14px}
+.note b{color:var(--olive)}
+</style>
+<section class="view on wrap" id="view-score">
+  <div class="sub">Period <b id="periodLbl"></b> · Case value <b id="cv"></b> · Dec–Mar bonus multiplier <b id="bm"></b> · <span class="warn" id="goalWarn"></span></div>
+  <div class="tiles">
+    <div class="tile"><small>Visits</small><b id="t-visits">–</b><i>store check-ins</i></div>
+    <div class="tile"><small>Orders</small><b id="t-orders">–</b><i>all orders logged</i></div>
+    <div class="tile lime"><small>Paid cases</small><b id="t-paid">–</b></div>
+    <div class="tile lime"><small>Revenue</small><b id="t-rev">–</b><i>at case value</i></div>
+    <div class="tile gold"><small>New accounts</small><b id="t-new">–</b><i>verified vs 2026 + VIP</i></div>
+    <div class="tile gold"><small>Points</small><b id="t-pts">–</b><i>qualified orders</i></div>
+    <div class="tile olive"><small>Milestone pay</small><b id="t-ms">–</b><i>1099 reps · pending VIP check</i></div>
+    <div class="tile olive"><small>Projected bonus</small><b id="t-bonus">–</b><i>needs goals set</i></div>
+  </div>
+  <div class="card">
+    <h2>By rep <span>pay is calculated from check-ins · "Verified in VIP" shows how much distributor data confirms</span></h2>
+    <table class="lb" id="lb">
+      <thead>
+        <tr class="grp"><th></th><th colspan="3" class="g1">Activity</th><th colspan="3" class="g2">Qualified orders</th><th colspan="3" class="g1">Points &amp; goal</th><th colspan="3" class="g3">Extras</th><th colspan="2" class="g2">Pay (1099)</th><th colspan="2" class="g3">Checks</th></tr>
+        <tr><th>Rep</th><th class="sep">Visits</th><th>Orders</th><th>New accts</th><th class="sep">1st</th><th>2nd</th><th>3rd</th><th class="sep">Points</th><th>Goal</th><th>% to goal</th><th class="sep">Kava-only</th><th>Ride-with</th><th>Paid cases</th><th class="sep">Milestone</th><th>Proj. bonus</th><th class="sep">VIP verified</th><th>1st on 2026 accts</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note"><b>How the numbers work.</b> Qualified 1st = 4+ cases (3 paid + 1 free counts) with Berry, Guava, Mango and Yuzu → 1 pt, $15. Qualified 2nd = 4+ paid cases → 2 pts, $35. Qualified 3rd = 4+ paid cases → 2 pts + 5 store-stick pts, $30. Kava-only order → $25. Ride-with day → $100 (4/month cap not applied yet). New accts = first 2027 order at a store with no 2026 check-in order and no VIP-reported buy in Oct–Nov 2026. Bonus: 80–100% of goal $500 + $25/pt, 100–150% $1,000 + $20/pt, cap $2,000, Dec–Mar goals ×4/3.</p>
+  </div>
+</section>
+
+<style>
+.rv{display:grid;gap:10px}
+.item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:16px}
+.item .cnt{min-width:64px;text-align:center;border-radius:10px;padding:8px;font-family:'Archivo Black';font-size:22px;background:var(--gtint);color:var(--green-d)}
+.item.hot .cnt{background:var(--rtint);color:var(--red)}
+.item.warn2 .cnt{background:var(--ytint);color:var(--gold-d)}
+.item p{margin:0;font-size:14px;line-height:1.4}
+.item small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+</style>
+<section class="view wrap" id="view-review">
+  <div class="sub">Items that need a human look before pay goes out</div>
+  <div class="rv" id="reviewBody"></div>
+</section>
+
+<style>
+.clockbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.clockbar label{font-size:13px;font-weight:600;color:var(--mute);display:flex;gap:6px;align-items:center}
+.clockbar select{font:600 13px 'Archivo';padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.range{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}
+.grp2{margin-bottom:22px}
+.grp2 h3{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--olive);margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+.grp2 h3 span{font:600 12px 'Archivo';letter-spacing:0;text-transform:none;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.acct{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.acct .nm{font-weight:700;font-size:14px;line-height:1.2;grid-column:1}
+.acct .meta{font-size:12px;color:var(--mute);grid-column:1}
+.acct .days{grid-row:1/3;grid-column:2;text-align:center;min-width:64px;border-radius:10px;padding:6px 8px;background:var(--gtint);color:var(--green-d)}
+.acct .days b{display:block;font-family:'Archivo Black';font-size:22px;line-height:1}
+.acct .days small{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.acct.warn .days{background:var(--ytint);color:var(--gold-d)}
+.acct.urgent .days{background:var(--rtint);color:var(--red)}
+.acct.done .days{background:#EEE9D8;color:var(--mute)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gtint);color:var(--green-d);margin-right:6px}
+.pill.y{background:var(--ytint);color:var(--gold-d)}
+.pill.g{background:#EEE9D8;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:30px;text-align:center}
+</style>
+<section class="view wrap" id="view-clock">
+  <div class="clockbar">
+    <label>Rep <select id="clockRep"><option value="">All reps</option></select></label>
+    <label><input type="checkbox" id="showDone"> Show completed accounts</label>
+    <div class="range" id="clockCount"></div>
+  </div>
+  <div id="clockBody"></div>
+</section>
+
+
+<style>
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:26px}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
+.gcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gold)}
+.gcard.w2::before{background:var(--green)}
+.gcard.mbo::before{background:var(--olive)}
+.gcard.none::before{background:#C9CDB8}
+.gcard h3{font-size:15px;display:flex;align-items:center;gap:8px}
+.tag{font:700 10px 'Archivo';letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--ytint);color:var(--gold-d)}
+.gcard.w2 .tag{background:var(--gtint);color:var(--green-d)}
+.gcard.mbo .tag{background:#E4E8DA;color:var(--olive)}
+.gcard.none .tag{background:#EEE9D8;color:var(--mute)}
+.gcard .mk{font-size:12px;color:var(--mute);margin:2px 0 10px}
+.gcard .goal{font-family:'Archivo Black';font-size:30px;line-height:1;color:var(--olive)}
+.gcard .goal small{font:700 11px 'Archivo';letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:block;margin-top:4px}
+.thr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.thr div{background:var(--band);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
+.thr b{display:block;font-family:'Archivo Black';font-size:14px}
+.thr small{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.thr .hit{background:var(--ytint);border-color:var(--gold)}
+.gcard p{margin:10px 0 0;font-size:12px;color:var(--mute);line-height:1.45}
+.prog{height:6px;background:#EEE9D8;border-radius:3px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--gold)}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.plan{grid-template-columns:1fr}}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.pcard h2{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--olive);margin-bottom:10px}
+.pcard table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+.pcard th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:6px 8px;border-bottom:2px solid var(--line)}
+.pcard td{padding:7px 8px;border-bottom:1px solid #F0EADA;vertical-align:top}
+.pcard td:last-child,.pcard th:last-child{text-align:right;white-space:nowrap}
+.pcard td b{color:var(--green-d)}
+.pcard ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute);line-height:1.5}
+.src{font-size:12px;color:var(--mute);margin:0 0 16px}
+</style>
+<section class="view wrap" id="view-goals">
+  <p class="src" id="goalSrc"></p>
+  <div class="gl" id="goalCards"></div>
+  <div class="plan">
+    <div class="pcard">
+      <h2>1099 plan · milestones</h2>
+      <table><tr><th>Milestone</th><th>Qualifies</th><th>Pays</th></tr>
+      <tr><td>Activation (1st order)</td><td>4+ cases incl. one each Mango, Guava, Berry, Yuzu. Buy 3 get 1 counts; free fill alone doesn't.</td><td><b>$15</b> · 1 pt</td></tr>
+      <tr><td>Conversion (2nd order)</td><td>4+ paid cases, any mix, within 90 days of 1st</td><td><b>$35</b> · 2 pts</td></tr>
+      <tr><td>Sustained (3rd order)</td><td>4+ paid cases, any mix, within 90 days of 1st</td><td><b>$30</b> · 2 pts + 5 "sticks"</td></tr>
+      <tr><td>Kava-only in Original account</td><td>1st and 2nd qualifying orders, 2+ paid cases each. No bonus points.</td><td><b>$25 + $25</b></td></tr>
+      <tr><td>Distributor ride-with</td><td>Qualified day, max 4 per month</td><td><b>$100</b>/day</td></tr>
+      </table>
+      <ul><li>Max Original account milestone pay $80; each milestone pays once per account after verification.</li>
+      <li>Verified, not tagged: distributor depletions or NB invoices confirm it. New account = no paid NB order in prior 12 months.</li>
+      <li>Up to 3 free cases per new store across all promos; more needs Evan's approval or the store is ineligible.</li>
+      <li>Milestones and ride-withs paid monthly, one month in arrears, on results verified by the 10th. Disputes to Trent in writing within 30 days.</li></ul>
+    </div>
+    <div class="pcard">
+      <h2>1099 plan · quarterly bonus</h2>
+      <table><tr><th>Result vs goal</th><th>Standard quarter</th><th>Dec–Mar (×4/3)</th></tr>
+      <tr><td>Below 80%</td><td>$0</td><td>$0</td></tr>
+      <tr><td>80%</td><td>$500</td><td><b>$667</b></td></tr>
+      <tr><td>90%</td><td>$750</td><td><b>$1,000</b></td></tr>
+      <tr><td>100% (goal)</td><td>$1,000</td><td><b>$1,333</b></td></tr>
+      <tr><td>110%</td><td>$1,200</td><td><b>$1,600</b></td></tr>
+      <tr><td>125%</td><td>$1,500</td><td><b>$2,000</b></td></tr>
+      <tr><td>150%+ (cap)</td><td>$2,000</td><td><b>$2,667</b></td></tr>
+      </table>
+      <ul><li>Curve: 80–100% = $500 + $25/pt; 100–150% = $1,000 + $20/pt; cap $2,000. Dec–Mar ×4/3.</li>
+      <li>Points count in the period they happen. First period includes only stores opened on or after Dec 1, 2026.</li>
+      <li>Goals reset each quarter and are deliberately a stretch. Bonus paid after period close (April for Dec–Mar).</li></ul>
+      <h2 style="margin-top:18px">W-2 plan · annual bonus</h2>
+      <table><tr><th>Component</th><th>Share · % of salary</th><th>Measured on</th></tr>
+      <tr><td>Guaranteed</td><td>50% · 5%</td><td>Plan eligibility</td></tr>
+      <tr><td>WHATs</td><td>30% · 3%</td><td>New Original distribution, verified conversions, retention vs goals</td></tr>
+      <tr><td>HOWs</td><td>20% · 2%</td><td>Leadership, distributor execution, collaboration, special projects</td></tr>
+      </table>
+      <ul><li>Up to 10% of base salary, assessed and paid once after year-end. No per-case commissions.</li>
+      <li>WHATs targets are set each period alongside 1099 goals (above).</li></ul>
+    </div>
+  </div>
+</section>
+
+<script src="data.enc.js"></script>
+<script>
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(pw){
+  const E=window.NB_ENC, enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:E.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},key,b64(E.ct));
+  (0,eval)(new TextDecoder().decode(pt));
+}
+async function tryUnlock(pw,remember){
+  try{ await unlock(pw); if(remember) sessionStorage.setItem('nbpw',pw); document.getElementById('gate').remove(); boot(); return true; }
+  catch(e){ return false; }
+}
+document.getElementById('gateForm').onsubmit=async ev=>{ev.preventDefault();
+  const ok=await tryUnlock(document.getElementById('pw').value,true);
+  if(!ok) document.getElementById('gateErr').textContent='That passcode didn\u2019t work.';
+};
+(async()=>{const s=sessionStorage.getItem('nbpw'); if(s) await tryUnlock(s,false);})();
+</script>
+<script>
+function boot(){
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString('en-US');
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lbl = s => new Date(s+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const A = window.NB_ADMIN, CLOCK = window.NB_CLOCK || [];
+
+function renderScore(){
+  $('#asof').textContent = 'Updated ' + new Date(A.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  $('#period').textContent = A.period; $('#periodLbl').textContent = A.period;
+  $('#cv').textContent = money(A.caseValue); $('#bm').textContent = A.bonusMult;
+  const T=A.totals;
+  $('#t-visits').textContent=fmt(T.visits); $('#t-orders').textContent=fmt(T.orders); $('#t-paid').textContent=fmt(T.paid);
+  $('#t-rev').textContent=money(T.revenue); $('#t-new').textContent=fmt(T.newaccts); $('#t-pts').textContent=fmt(T.points);
+  $('#t-ms').textContent=money(T.milestone); $('#t-bonus').textContent=money(T.bonus);
+  const noGoal = A.reps.filter(r=>!r[8]).length;
+  $('#goalWarn').textContent = noGoal ? `${noGoal} rep${noGoal>1?'s':''} without a goal — bonus can't project yet` : '';
+  const tb=$('#lb tbody'); tb.innerHTML='';
+  const rows=[...A.reps].sort((a,b)=>b[7]-a[7]||b[2]-a[2]);
+  const sum=i=>A.reps.reduce((s,r)=>s+(Number(r[i])||0),0);
+  rows.forEach(r=>{
+    const [rep,vis,ord,nw,o1,o2,o3,pts,goal,pct,kava,ride,paid,ms,bonus,vip,claims]=r;
+    const p = goal ? Math.round(pts/goal*100) : null;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="rep">${esc(rep)}</td><td class="sep">${vis}</td><td>${ord}</td><td>${nw}</td>
+      <td class="sep">${o1}</td><td>${o2}</td><td>${o3}</td>
+      <td class="sep big">${pts}</td><td>${goal??'<span class="ok">—</span>'}</td><td>${p===null?'<span class="ok">—</span>':p+'%<span class="goalbar"><i style="width:'+Math.min(100,p)+'%"></i></span>'}</td>
+      <td class="sep">${kava}</td><td>${ride}</td><td>${paid}</td>
+      <td class="sep pay">${money(ms)}</td><td>${money(bonus)}</td>
+      <td class="sep">${Math.round((vip||0)*100)}%</td><td>${claims?`<span class="flag">${claims}</span>`:'<span class="ok">0</span>'}</td>`;
+    tb.appendChild(tr);
+  });
+  const tot=document.createElement('tr'); tot.className='total';
+  tot.innerHTML=`<td>Team total</td><td class="sep">${sum(1)}</td><td>${sum(2)}</td><td>${sum(3)}</td><td class="sep">${sum(4)}</td><td>${sum(5)}</td><td>${sum(6)}</td><td class="sep">${sum(7)}</td><td>${sum(8)||'—'}</td><td></td><td class="sep">${sum(10)}</td><td>${sum(11)}</td><td>${sum(12)}</td><td class="sep">${money(sum(13))}</td><td>${money(sum(14))}</td><td class="sep"></td><td>${sum(16)}</td>`;
+  tb.appendChild(tot);
+}
+
+function renderReview(){
+  const body=$('#reviewBody'); body.innerHTML='';
+  let hot=0;
+  A.review.forEach(([text,n],i)=>{
+    const el=document.createElement('div');
+    const cls = n>0 ? (i===0||i===3 ? 'hot' : 'warn2') : '';
+    if(n>0) hot++;
+    el.className='item '+cls;
+    const [head,...rest]=text.split(' — ');
+    el.innerHTML=`<div class="cnt">${n}</div><p>${esc(head)}${rest.length?`<small>${esc(rest.join(' — '))}</small>`:''}</p>`;
+    body.appendChild(el);
+  });
+  $('#reviewN').textContent = hot || '';
+  if(!hot) $('#reviewN').style.display='none';
+}
+
+function renderGoals(){
+  const G=window.NB_GOALS; $('#goalSrc').textContent='Source: '+G.source;
+  const byRep=Object.fromEntries(A.reps.map(r=>[r[0],r]));
+  const box=$('#goalCards'); box.innerHTML='';
+  G.reps.forEach(g=>{
+    const cls=g.plan==='1099'?'':g.plan==='W-2'?'w2':g.plan==='MBO'?'mbo':'none';
+    const pts=byRep[g.rep]?byRep[g.rep][7]:0; const pct=g.goal?Math.round(pts/g.goal*100):null;
+    const el=document.createElement('div'); el.className='gcard '+cls;
+    let body='';
+    if(g.goal){
+      body=`<div class="goal">${g.goal} pts<small>Dec–Mar goal · ${pts} pts so far (${pct}%)</small></div>
+      <div class="prog"><i style="width:${Math.min(100,pct)}%"></i></div>
+      <div class="thr"><div class="${pct>=80?'hit':''}"><b>${g.t80}</b><small>80% · $667</small></div><div class="${pct>=100?'hit':''}"><b>${g.goal}</b><small>100% · $1,333</small></div><div class="${pct>=125?'hit':''}"><b>${g.t125}</b><small>125% · $2,000</small></div><div class="${pct>=150?'hit':''}"><b>${g.cap}</b><small>150% · $2,667</small></div></div>`;
+    } else if(g.period){
+      body=`<div class="goal">${esc(g.period.split(' ')[0])}<small>${esc(g.period.split(' ').slice(1).join(' '))}</small></div>`;
+    } else {
+      body=`<div class="goal" style="color:var(--mute)">—<small>no points goal</small></div>`;
+    }
+    el.innerHTML=`<h3>${esc(g.rep)} <span class="tag">${esc(g.plan)}</span></h3><div class="mk">${[g.market,g.monthly].filter(Boolean).map(esc).join(' · ')}</div>${body}${g.focus?`<p>${esc(g.focus)}</p>`:''}`;
+    box.appendChild(el);
+  });
+}
+function renderClock(){
+  const sel=$('#clockRep'); if(sel.options.length===1){ [...new Set(CLOCK.map(c=>c[2]))].sort().forEach(r=>{const o=document.createElement('option');o.value=o.textContent=r;sel.appendChild(o);}); }
+  const rep=sel.value, showDone=$('#showDone').checked;
+  let rows=CLOCK.filter(c=>(!rep||c[2]===rep)&&(showDone||c[6]!=='Done'));
+  rows.sort((x,y)=> (x[5]??999)-(y[5]??999) || x[2].localeCompare(y[2]));
+  const open=rows.filter(c=>c[6]!=='Done').length;
+  $('#clockCount').textContent=`${open} account${open===1?'':'s'} on the clock`;
+  const groups={}; rows.forEach(c=>(groups[c[2]]||(groups[c[2]]=[])).push(c));
+  const body=$('#clockBody'); body.innerHTML='';
+  Object.keys(groups).sort().forEach(r=>{
+    const g=document.createElement('div'); g.className='grp2';
+    const n=groups[r].filter(c=>c[6]!=='Done').length;
+    g.innerHTML=`<h3>${esc(r)} <span>${n} open</span></h3><div class="cards"></div>`;
+    const cards=g.querySelector('.cards');
+    groups[r].forEach(c=>{
+      const d=c[5], done=c[6]==='Done';
+      const cls=done?'done':d<=14?'urgent':d<=30?'warn':'';
+      const pill=done?'<span class="pill g">Complete</span>':`<span class="pill ${c[3]>=2?'y':''}">Needs ${esc(c[6])}</span>`;
+      const el=document.createElement('div'); el.className='acct '+cls;
+      el.innerHTML=`<div class="nm">${esc(c[0])}</div><div class="meta">${pill}1st order ${lbl(c[1])} · ${c[7]} paid cases</div>
+        <div class="days">${done?'<b>✓</b><small>3 of 3</small>':`<b>${d}</b><small>days left</small>`}</div>`;
+      cards.appendChild(el);
+    });
+    body.appendChild(g);
+  });
+  if(!rows.length) body.innerHTML='<div class="empty">Nothing on the clock for this filter.</div>';
+}
+
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+b.dataset.view));
+});
+$('#clockRep').onchange=$('#showDone').onchange=renderClock;
+renderScore(); renderReview(); renderClock(); renderGoals();
+}
+</script>
+</body>
+</html>
