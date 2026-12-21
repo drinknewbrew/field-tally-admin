@@ -42,9 +42,10 @@ h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacin
 .updated b{display:block;color:var(--cream);font-size:13px}
 .lock{display:inline-flex;align-items:center;gap:6px;background:rgba(201,156,60,.18);color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:4px}
 .lock.live{background:rgba(202,219,43,.16);color:var(--lime);margin-left:6px}
-.lock.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(202,219,43,.25)}
+.lock.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(202,219,43,.25);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .lock.live.off{background:rgba(201,205,184,.14);color:#C9CDB8}
-.lock.live.off::before{background:#C9CDB8;box-shadow:none}
+.lock.live.off::before{background:#C9CDB8;box-shadow:none;animation:none}
 .nav{display:flex;gap:4px;margin-top:22px}
 .nav button{background:transparent;border:0;color:#C9CDB8;font:700 13px 'Archivo';padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer}
 .nav button.on{background:var(--cream);color:var(--olive)}
@@ -439,6 +440,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
 $('#clockRep').onchange=$('#showDone').onchange=renderClock;
 function renderAll(){ renderScore(); renderReview(); renderClock(); renderGoals(); }
 renderAll(); loadLive();
+setInterval(loadLive, 120000); // re-pull the sheet every 2 minutes while open
 }
 </script>
 </body>
