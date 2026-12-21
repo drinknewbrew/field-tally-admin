@@ -41,6 +41,10 @@ h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacin
 .updated{margin-left:auto;text-align:right;font-size:12px;color:#C9CDB8}
 .updated b{display:block;color:var(--cream);font-size:13px}
 .lock{display:inline-flex;align-items:center;gap:6px;background:rgba(201,156,60,.18);color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:4px}
+.lock.live{background:rgba(202,219,43,.16);color:var(--lime);margin-left:6px}
+.lock.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(202,219,43,.25)}
+.lock.live.off{background:rgba(201,205,184,.14);color:#C9CDB8}
+.lock.live.off::before{background:#C9CDB8;box-shadow:none}
 .nav{display:flex;gap:4px;margin-top:22px}
 .nav button{background:transparent;border:0;color:#C9CDB8;font:700 13px 'Archivo';padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer}
 .nav button.on{background:var(--cream);color:var(--olive)}
@@ -51,7 +55,7 @@ h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacin
   <div class="brand">
     <div class="logo">NB</div>
     <div><small>New Brew · 2027 Field Growth Incentive</small><h1>Field Tally <em>Admin</em></h1></div>
-    <div class="updated"><span class="lock">Internal</span><b id="asof">—</b><span id="period"></span></div>
+    <div class="updated"><span class="lock">Internal</span><span class="lock live off" id="liveTag">Loading</span><b id="asof">—</b><span id="period"></span></div>
   </div>
   <nav class="nav">
     <button class="on" data-view="score">Scorecard</button>
@@ -277,10 +281,63 @@ const fmt = n => Number(n).toLocaleString('en-US');
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const lbl = s => new Date(s+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
-const A = window.NB_ADMIN, CLOCK = window.NB_CLOCK || [];
+// ---------- live data ----------
+// Feed links live in the encrypted payload (window.NB_LIVE) so they are only known after the passcode.
+const LIVE = Object.assign({admin:"",clock:""}, window.NB_LIVE||{});
+let A = window.NB_ADMIN, CLOCK = window.NB_CLOCK || [], SRC = 'Snapshot';
+
+const parseCSV = t => { const out=[]; let row=[],cur='',q=false; for(let i=0;i<t.length;i++){const c=t[i]; if(q){ if(c=='"'){ if(t[i+1]=='"'){cur+='"';i++;} else q=false;} else cur+=c; } else if(c=='"') q=true; else if(c==','){row.push(cur);cur='';} else if(c=='\n'||c=='\r'){ if(c=='\r'&&t[i+1]=='\n') i++; row.push(cur); out.push(row); row=[];cur='';} else cur+=c;} if(cur||row.length){row.push(cur);out.push(row);} return out; };
+const num = x => { const v=parseFloat(String(x).replace(/[$,%\s]/g,'')); return isNaN(v)?0:v; };
+const numOrNull = x => { const s=String(x??'').replace(/[$,%\s]/g,''); if(s==='') return null; const v=parseFloat(s); return isNaN(v)?null:v; };
+
+// Reads the Admin Dashboard tab by its labels, so extra rows or columns in the sheet don't break it.
+function parseAdmin(rows){
+  const col=(r,i)=>String((r||[])[i]??'').trim();
+  const pct=s=>{ s=String(s).trim(); const v=numOrNull(s); return v==null?0:(s.endsWith('%')?v/100:v); };
+  const find=label=>rows.findIndex(r=>col(r,0)===label);
+  const hdrRow=rows.find(r=>col(r,0).startsWith('Period:')), hdr=hdrRow?col(hdrRow,0):'';
+  const sheetUpdated=((hdrRow||[]).map(c=>String(c).trim()).find(c=>/^Updated\s/.test(c))||'').replace(/^Updated\s+/,'');
+  const period=(hdr.match(/Period:\s*(.*?)\s*·/)||[])[1]||A.period;
+  const caseValue=numOrNull((hdr.match(/Case value \$([\d,.]+)/)||[])[1])??A.caseValue;
+  const bonusMult=numOrNull((hdr.match(/Bonus multiplier ([\d.]+)/)||[])[1])??A.bonusMult;
+  const ti=find('STORE VISITS'), ri=find('Rep'), vi=find('THINGS TO REVIEW');
+  if(ti<0||ri<0||vi<0) throw new Error('Admin Dashboard layout not recognized');
+  const t=rows[ti+1]||[], totals={};
+  ['visits','orders','paid','revenue','newaccts','points','milestone','bonus'].forEach((k,j)=>totals[k]=num(col(t,j*2)));
+  const reps=[];
+  for(let i=ri+1;i<rows.length&&col(rows[i],0);i++){
+    const r=rows[i]; if(col(r,0)==='Team total') break;
+    reps.push([col(r,0),num(col(r,1)),num(col(r,2)),num(col(r,3)),num(col(r,4)),num(col(r,5)),num(col(r,6)),num(col(r,7)),numOrNull(col(r,8)),pct(col(r,9)),num(col(r,10)),num(col(r,11)),num(col(r,12)),num(col(r,13)),num(col(r,14)),pct(col(r,15)),num(col(r,16))]);
+  }
+  const review=[];
+  for(let i=vi+1;i<rows.length&&col(rows[i],0);i++){
+    let text=col(rows[i],0);
+    if(/no goal/i.test(text)&&!/W-2 and MBO/.test(text)) text+=' (W-2 and MBO reps have no points goal)';
+    review.push([text,num(col(rows[i],14))]);
+  }
+  if(!reps.length) throw new Error('No rep rows found');
+  return {period,caseValue,bonusMult,updated:new Date().toISOString(),sheetUpdated,totals,reps,review};
+}
+
+async function loadLive(){
+  let liveAdmin=false;
+  if(LIVE.clock){ try{
+    const r=parseCSV(await (await fetch(LIVE.clock,{cache:'no-store'})).text());
+    const rows=r.slice(1).filter(x=>x[0]&&x[0].trim()).map(x=>[x[0],x[1],x[2],num(x[3]),x[4],numOrNull(x[5]),x[6],num(x[7])]);
+    if(rows.length) CLOCK=rows;
+  }catch(e){ console.warn('clock live load failed, using snapshot',e); } }
+  if(LIVE.admin){ try{
+    const r=parseCSV(await (await fetch(LIVE.admin,{cache:'no-store'})).text());
+    A=parseAdmin(r); liveAdmin=true;
+  }catch(e){ console.warn('admin live load failed, using snapshot',e); } }
+  SRC = liveAdmin ? 'Live' : 'Snapshot';
+  renderAll();
+}
 
 function renderScore(){
-  $('#asof').textContent = 'Updated ' + new Date(A.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const when = new Date(A.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const tag=$('#liveTag'); tag.textContent=SRC; tag.classList.toggle('off',SRC!=='Live');
+  $('#asof').textContent = SRC==='Live' ? 'Last updated ' + (A.sheetUpdated || when) : 'Snapshot from ' + when;
   $('#period').textContent = A.period; $('#periodLbl').textContent = A.period;
   $('#cv').textContent = money(A.caseValue); $('#bm').textContent = A.bonusMult;
   const T=A.totals;
@@ -380,7 +437,8 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+b.dataset.view));
 });
 $('#clockRep').onchange=$('#showDone').onchange=renderClock;
-renderScore(); renderReview(); renderClock(); renderGoals();
+function renderAll(){ renderScore(); renderReview(); renderClock(); renderGoals(); }
+renderAll(); loadLive();
 }
 </script>
 </body>
