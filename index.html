@@ -63,6 +63,7 @@ h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacin
     <button data-view="review">To review<span class="n" id="reviewN"></span></button>
     <button data-view="clock">90-Day Clock</button>
     <button data-view="goals">Goals &amp; plans</button>
+    <button data-view="nnb">No New Brew<span class="n" id="nnbN"></span></button>
   </nav>
 </div></header>
 
@@ -255,6 +256,28 @@ h1,h2,h3{margin:0;font-family:'Archivo Black','Archivo',sans-serif;letter-spacin
   </div>
 </section>
 
+<style>
+.nnbtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:22px}
+.nnb{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:start;margin-bottom:10px}
+.nnb .nm{font-weight:900;font-size:15px}
+.nnb .ad{font-size:12px;color:var(--mute)}
+.nnb .cnt{grid-row:1/4;text-align:center;min-width:70px;border-radius:10px;padding:6px 8px;background:var(--rtint);color:var(--red)}
+.nnb .cnt b{display:block;font-family:'Archivo Black';font-size:22px;line-height:1}
+.nnb .cnt small{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.nnb .qs{margin-top:6px;border-top:1px solid #F0EADA;padding-top:8px;font-size:13px;line-height:1.45}
+.nnb .qs div{margin-bottom:6px}
+.nnb .qs span{font-weight:700;color:var(--olive);margin-right:6px;white-space:nowrap}
+</style>
+<section class="view wrap" id="view-nnb">
+  <div class="sub">Accounts that sell New Brew but buy it from somewhere else &mdash; pulled from check-in notes that say <b>"no new brew"</b> in any form (caps, punctuation, "no NB"). Rep filter and pattern live on the <b>No New Brew</b> tab of the workbook.</div>
+  <div class="nnbtop">
+    <div class="tile" style="--green:var(--red)"><small>Accounts flagged</small><b id="nnb-accts">–</b><i>unique stores</i></div>
+    <div class="tile gold"><small>Check-ins flagged</small><b id="nnb-ci">–</b><i>notes that matched</i></div>
+    <div class="tile olive"><small>Tracking</small><b id="nnb-rep" style="font-size:18px">–</b><i>rep filter from the sheet</i></div>
+  </div>
+  <div id="nnbBody"></div>
+</section>
+
 <script src="data.enc.js"></script>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -284,8 +307,9 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const lbl = s => new Date(s+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
 // ---------- live data ----------
 // Feed links live in the encrypted payload (window.NB_LIVE) so they are only known after the passcode.
-const LIVE = Object.assign({admin:"",clock:""}, window.NB_LIVE||{});
+const LIVE = Object.assign({admin:"",clock:"",nnb:""}, window.NB_LIVE||{});
 let A = window.NB_ADMIN, CLOCK = window.NB_CLOCK || [], SRC = 'Snapshot';
+let NNB = window.NB_NNB || {rep:'Louie', rows:[]};
 
 const parseCSV = t => { const out=[]; let row=[],cur='',q=false; for(let i=0;i<t.length;i++){const c=t[i]; if(q){ if(c=='"'){ if(t[i+1]=='"'){cur+='"';i++;} else q=false;} else cur+=c; } else if(c=='"') q=true; else if(c==','){row.push(cur);cur='';} else if(c=='\n'||c=='\r'){ if(c=='\r'&&t[i+1]=='\n') i++; row.push(cur); out.push(row); row=[];cur='';} else cur+=c;} if(cur||row.length){row.push(cur);out.push(row);} return out; };
 const num = x => { const v=parseFloat(String(x).replace(/[$,%\s]/g,'')); return isNaN(v)?0:v; };
@@ -331,6 +355,13 @@ async function loadLive(){
     const r=parseCSV(await (await fetch(LIVE.admin,{cache:'no-store'})).text());
     A=parseAdmin(r); liveAdmin=true;
   }catch(e){ console.warn('admin live load failed, using snapshot',e); } }
+  if(LIVE.nnb){ try{
+    const r=parseCSV(await (await fetch(LIVE.nnb,{cache:'no-store'})).text());
+    const repCell=(r[1]||[])[1]||'';
+    const hi=r.findIndex(x=>String(x[0]).trim()==='Date');
+    const rows=hi<0?[]:r.slice(hi+1).filter(x=>x[0]&&String(x[0]).trim()&&x[1]).map(x=>[x[0],x[1],x[2]||'',x[3]||'',x[4]||'',x[5]||'']);
+    NNB={rep:repCell.trim()||'All reps', rows};
+  }catch(e){ console.warn('no-new-brew live load failed, using snapshot',e); } }
   SRC = liveAdmin ? 'Live' : 'Snapshot';
   renderAll();
 }
@@ -438,7 +469,23 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+b.dataset.view));
 });
 $('#clockRep').onchange=$('#showDone').onchange=renderClock;
-function renderAll(){ renderScore(); renderReview(); renderClock(); renderGoals(); }
+function renderNNB(){
+  const rows=NNB.rows||[];
+  const byAcct={};
+  rows.forEach(r=>{ const k=r[1].trim().toUpperCase(); (byAcct[k]||(byAcct[k]={name:r[1].trim(),addr:r[2],rep:r[3],notes:[]})).notes.push(r); });
+  const accts=Object.values(byAcct);
+  $('#nnb-accts').textContent=accts.length; $('#nnb-ci').textContent=rows.length; $('#nnb-rep').textContent=NNB.rep||'All reps';
+  const badge=$('#nnbN'); badge.textContent=accts.length||''; badge.style.display=accts.length?'':'none';
+  const body=$('#nnbBody'); body.innerHTML='';
+  if(!accts.length){ body.innerHTML='<div class="empty">No accounts flagged yet. When '+esc(NNB.rep||'a rep')+' writes "no new brew" in a check-in note, the store shows up here.</div>'; return; }
+  accts.forEach(a=>{
+    const el=document.createElement('div'); el.className='nnb';
+    const qs=a.notes.map(n=>`<div><span>${esc(n[0])}${n[4]?' · '+esc(n[4]):''}</span>${esc(n[5])}</div>`).join('');
+    el.innerHTML=`<div class="nm">${esc(a.name)}</div><div class="cnt"><b>${a.notes.length}</b><small>flag${a.notes.length===1?'':'s'}</small></div><div class="ad">${esc(a.addr)}${a.rep?' · '+esc(a.rep):''}</div><div class="qs">${qs}</div>`;
+    body.appendChild(el);
+  });
+}
+function renderAll(){ renderScore(); renderReview(); renderClock(); renderGoals(); renderNNB(); }
 renderAll(); loadLive();
 setInterval(loadLive, 120000); // re-pull the sheet every 2 minutes while open
 }
